@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<link rel="icon" href="data:,">
+<title>Riego · Auditoría remota</title>
+<style>
+:root{--fondo:#f3f4f6;--card:#fff;--txt:#1f2937;--sub:#6b7280;--borde:#e5e7eb;
+--m0:#2563eb;--m1:#d97706;--m2:#059669;--verde:#16a34a;--rojo:#dc2626;--agua:#3b82f6;--senal:#7c3aed}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fondo);color:var(--txt)}
+
+/* ---------- encabezado ---------- */
+.top{background:#111827;color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.top h1{font-size:17px;margin:0;line-height:1.2}
+.top .lema{font-size:12px;opacity:.7}
+.pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:99px;background:#ffffff1a;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#9ca3af}
+.pill.ok i{background:#22c55e}.pill.mal i{background:#ef4444}.pill.espera i{background:#f59e0b}
+.pill.mal{background:#7f1d1d}
+#hoyHora{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ---------- grilla ---------- */
+main{max-width:1320px;margin:auto;padding:14px 16px 32px;display:grid;gap:14px;
+grid-template-columns:minmax(330px,390px) 1fr;grid-template-rows:auto 1fr auto auto;grid-template-areas:"hero planta" "stats planta" "ev ev" "con con";align-items:start}
+#hero{grid-area:hero}#planta{grid-area:planta}#stats{grid-area:stats}#ev{grid-area:ev}#con{grid-area:con}
+@media (max-width:980px){main{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"hero" "planta" "stats" "ev" "con"}}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 2px #0001}
+h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#e5e7eb;color:#4b5563}
+.nota{font-size:12px;color:var(--sub);margin:8px 0 0}
+
+/* ---------- modo activo (hero) ---------- */
+#hero{border:2px solid var(--borde);transition:background .3s,border-color .3s}
+#hero.m0{background:#eff6ff;border-color:#bfdbfe}#hero.m1{background:#fffbeb;border-color:#fde68a}#hero.m2{background:#ecfdf5;border-color:#a7f3d0}
+.hero-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:baseline;gap:8px;padding:6px 12px;border-radius:10px;background:#6b7280;color:#fff;font-weight:800;font-size:15px}
+.badge small{font-weight:600;font-size:12px;opacity:.9}
+#hero.m0 .badge{background:var(--m0)}#hero.m1 .badge{background:var(--m1)}#hero.m2 .badge{background:var(--m2)}
+.salidas{display:flex;gap:6px;flex-wrap:wrap}
+.salidas span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fff;color:#6b7280;border:1px solid var(--borde)}
+.salidas span.on{background:#dcfce7;color:#166534;border-color:#86efac}
+.hero-est{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:14px}
+#hEstado{font-size:26px;font-weight:800;line-height:1.1}
+#hEstado.regando{color:var(--verde)}#hEstado.bloq{color:var(--rojo)}
+#hDet{font-size:13px;color:var(--sub);margin-top:4px}
+.cuenta{text-align:right}
+.cuenta small{display:block;font-size:11px;color:var(--sub)}
+.cuenta b{font-size:28px;font-variant-numeric:tabular-nums;line-height:1}
+.prog{height:14px;border-radius:99px;background:#0000000f;overflow:hidden;margin-top:12px}
+.prog div{height:100%;width:0;border-radius:99px;transition:width .9s linear}
+.prog .espera{background:var(--m1)}.prog .riego{background:#22c55e}.prog .limite{background:#60a5fa}.prog .limite.alto{background:var(--rojo)}
+.pie{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
+.instancias{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--sub);align-items:center}
+.instancias i{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-style:normal;font-weight:700;background:#fff;color:#9ca3af;border:1px solid var(--borde)}
+.instancias i.hecha{background:#d1fae5;color:#065f46;border-color:#a7f3d0}
+.instancias i.actual{color:#fff;background:var(--m1);border-color:var(--m1)}.instancias i.actual.riego{background:var(--verde);border-color:var(--verde)}
+.var{margin-top:12px;font-size:14px}
+.var .dato{font-size:12px;color:var(--sub)}
+.barra{position:relative;height:14px;border-radius:99px;background:#0000000f;margin-top:5px;overflow:hidden}
+.barra .lleno{position:absolute;inset:0 auto 0 0;background:#60a5fa;transition:width .5s}
+.barra .banda{position:absolute;top:0;bottom:0;border-left:2px dashed #dc2626;border-right:2px dashed #059669}
+.ref{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin-top:6px}
+.ref span{display:inline-flex;align-items:center;gap:5px}
+.ref i{display:inline-block;height:11px;border-left:2px dashed}
+.alerta{margin-top:12px;font-size:13px;padding:8px 10px;border-radius:8px;background:#fef2f2;color:#991b1b;font-weight:600}
+#hero.viejo .hero-est,#hero.viejo #hModoCuerpo{opacity:.45}
+
+/* ---------- estadisticas ---------- */
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#stats div{font-size:11px;color:var(--sub)}
+#stats b{display:block;font-size:16px;color:var(--txt);margin-top:2px}
+@media (max-width:980px) and (min-width:600px){#stats{grid-template-columns:repeat(4,1fr)}}
+
+/* ---------- planta (SCADA) ---------- */
+#scadaBox svg{display:block;width:100%;height:auto}
+#scadaBox text{font-family:inherit;fill:#1f2937;font-size:12px}
+#scadaBox .ch{font-size:10.5px;fill:#6b7280}
+#scadaBox .tit{font-size:13px;font-weight:700}
+.tubo{fill:none;stroke:#334155;stroke-linecap:round;stroke-linejoin:round}
+.agua{fill:none;stroke:#bfdbfe;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.agua.fluye{stroke:var(--agua);stroke-dasharray:10 8;animation:flujo .55s linear infinite}
+.agua.gota.fluye{stroke-dasharray:2 12;animation:flujo .9s linear infinite}
+@keyframes flujo{to{stroke-dashoffset:-18}}
+.valv polygon{fill:#e5e7eb;stroke:#334155;stroke-width:1.5;transition:fill .3s}
+.valv.abierta polygon{fill:#22c55e}
+.valv .act{fill:#f8fafc;stroke:#334155;stroke-width:1.5;transition:fill .3s}
+.valv.abierta .act{fill:#ddd6fe;stroke:var(--senal)}
+.senal{fill:none;stroke:#cbd5e1;stroke-width:1.5;stroke-dasharray:4 4;transition:stroke .3s}
+.senal.activa{stroke:var(--senal);animation:flujo 1s linear infinite}
+#bombaG circle.cuerpo{fill:#e2e8f0;stroke:#334155;stroke-width:2;transition:fill .3s}
+#bombaG.on circle.cuerpo{fill:#bbf7d0;stroke:#15803d}
+#bombaG.alerta circle.cuerpo{fill:#fecaca;stroke:var(--rojo)}
+#rotor{transform-box:fill-box;transform-origin:center}
+#bombaG.on #rotor{animation:gira .7s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.planta{fill:#4ade80;opacity:.55;transition:opacity .5s}
+.regando .planta{opacity:.95}
+#scadaBox .est{font-size:11px;font-weight:700;fill:#6b7280}
+#scadaBox .est.on{fill:#15803d}#scadaBox .est.err{fill:var(--rojo)}
+@media (prefers-reduced-motion:reduce){.agua.fluye,.senal.activa,#bombaG.on #rotor{animation:none}}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--sub);margin-top:8px}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda i{display:inline-block;width:22px;height:6px;border-radius:3px}
+
+/* ---------- eventos ---------- */
+.reg-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.reg{max-height:360px;overflow:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th,td{padding:6px;text-align:left;border-bottom:1px solid var(--borde);vertical-align:top;word-break:break-word}
+th{font-size:11px;color:var(--sub);font-weight:600;position:sticky;top:0;background:#fff}
+th:nth-child(1){width:40px}th:nth-child(2){width:84px}th:nth-child(3){width:72px}th:nth-child(4){width:92px}
+@media (max-width:600px){table{font-size:11.5px}th:nth-child(1){width:30px}th:nth-child(2){width:62px}th:nth-child(3){display:none}td:nth-child(3){display:none}th:nth-child(4){width:74px}}
+tr.sep td{background:#f9fafb;color:var(--sub);font-size:12px;font-style:italic}
+td.t-MODO{color:#7c3aed;font-weight:600}td.t-RIEGO_ON{color:#15803d;font-weight:600}td.t-RIEGO_OFF{color:#b45309;font-weight:600}
+td.t-BOMBA{color:#0e7490}td.t-CONFIG{color:#1d4ed8}td.t-RECHAZO{color:#9ca3af}td.t-ALARMA{color:#dc2626;font-weight:700}
+td.t-ARRANQUE{color:#111827;font-weight:700}td.t-HORA{color:#0f766e}td.t-RED{color:#0369a1;font-weight:600}
+.vacio{color:var(--sub);font-size:13px;padding:10px 6px}
+button.sec{border:0;border-radius:8px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer;background:#e5e7eb;color:#111827}
+
+/* ---------- conexion al broker ---------- */
+#con{padding:0;overflow:hidden}
+.btn-con{width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;border:0;font:inherit;text-align:left;cursor:pointer;
+background:#f3f4f6;color:#374151;border-left:6px solid #9ca3af}
+.btn-con .led{width:14px;height:14px;border-radius:50%;background:#9ca3af;flex:none}
+.btn-con .txt{flex:1;min-width:0}
+.btn-con b{display:block;font-size:15px}
+.btn-con small{display:block;font-size:12px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-con .flecha{font-size:13px;font-weight:600;white-space:nowrap}
+.btn-con.ok{background:#ecfdf5;color:#065f46;border-left-color:#22c55e}.btn-con.ok .led{background:#22c55e;box-shadow:0 0 0 4px #22c55e33}
+.btn-con.espera{background:#fffbeb;color:#92400e;border-left-color:#f59e0b}.btn-con.espera .led{background:#f59e0b;animation:parpadeo 1s infinite}
+.btn-con.mal{background:#fef2f2;color:#991b1b;border-left-color:#ef4444}.btn-con.mal .led{background:#ef4444}
+@keyframes parpadeo{50%{opacity:.3}}
+.form{display:grid;grid-template-columns:150px 1fr;gap:8px 10px;align-items:center;font-size:13px;padding:14px 16px 16px}
+.form input{width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;font:inherit}
+.form .fila{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button.accion{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:#111827;color:#fff}
+
+/* ---------- celular ---------- */
+@media (max-width:600px){
+  .top{padding:8px 12px}.top h1{font-size:15px}.top .lema{display:none}
+  .pills{margin-left:0;width:100%;justify-content:space-between}#hoyHora{font-size:16px}
+  main{padding:10px 10px 24px;gap:10px}.card{padding:13px}
+  #hEstado{font-size:22px}.cuenta b{font-size:24px}
+  .form{grid-template-columns:1fr}.form .fila{grid-column:1}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Riego · Invernáculo de frambuesa</h1><div class="lema">Auditoría remota · solo lectura</div></div>
+  <div class="pills">
+    <span class="pill" id="pTablero"><i></i><span id="hTablero">tablero: sin datos</span></span>
+    <span class="pill" id="pBroker"><i></i><span id="hBroker">broker</span></span>
+    <span class="pill" id="hEdad">sin datos</span>
+    <span id="hoyHora">--:--:--</span>
+  </div>
+</header>
+
+<main>
+<!-- ================= MODO ACTIVO ================= -->
+<section class="card" id="hero" aria-live="polite">
+  <div class="hero-cab">
+    <span class="badge" id="hModo">Modo -<small>sin datos</small></span>
+    <div class="salidas"><span id="oV1">EV-1</span><span id="oV2">EV-2</span><span id="oB">Bomba</span></div>
+  </div>
+  <div class="hero-est">
+    <div><div id="hEstado">Esperando datos…</div><div id="hDet">Al conectarse llega el último estado guardado en el broker.</div></div>
+    <div class="cuenta" id="hCuenta" hidden><small id="hCuentaTxt">-</small><b id="hCuentaVal">--:--</b></div>
+  </div>
+  <div id="hModoCuerpo">
+    <div id="pTemp" hidden>
+      <div class="prog"><div id="tBar"></div></div>
+      <div class="pie"><span id="tPas">-</span><span id="tTot">-</span></div>
+      <div class="instancias" id="tInst"></div>
+    </div>
+    <div id="pUmb" hidden>
+      <div class="var">X = <b id="vX">-</b> % <span class="dato" id="rX"></span><div class="barra" id="bX"><div class="lleno"></div><div class="banda"></div></div></div>
+      <div class="var">Y = <b id="vY">-</b> % <span class="dato" id="rY"></span><div class="barra" id="bY"><div class="lleno"></div><div class="banda"></div></div></div>
+      <div class="ref" id="uRef"><span><i style="border-color:#dc2626"></i>Mínimo (inicia)</span><span><i style="border-color:#059669"></i>Máximo (detiene)</span></div>
+      <div id="uRiego" hidden>
+        <div class="pie" style="margin-top:10px"><span>Tiempo regando</span><span id="uTiempo">-</span></div>
+        <div class="prog" style="margin-top:4px"><div id="uBar" class="limite"></div></div>
+      </div>
+      <p class="nota" id="uLogica"></p>
+    </div>
+  </div>
+  <p class="nota" id="pViejo" hidden>Actualizá el firmware del tablero para ver el avance de las fases y los umbrales.</p>
+  <div class="alerta" id="sAlerta" hidden></div>
+</section>
+
+<!-- ================= PLANTA ================= -->
+<section class="card" id="planta">
+  <h2>Planta <span class="chip">esquema, no a escala</span></h2>
+  <div id="scadaBox"></div>
+  <div class="leyenda">
+    <span><i style="background:repeating-linear-gradient(90deg,#3b82f6 0 8px,#bfdbfe 8px 14px)"></i>Agua circulando</span>
+    <span><i style="background:#bfdbfe"></i>Sin circulación</span>
+    <span><i style="background:#22c55e"></i>Válvula abierta</span>
+    <span id="leySenal"><i style="background:repeating-linear-gradient(90deg,#7c3aed 0 4px,transparent 4px 8px)"></i>Señal de mando</span>
+  </div>
+</section>
+
+<!-- ================= DATOS DEL TABLERO ================= -->
+<section class="card" id="stats">
+  <div>Señal Wi-Fi del tablero<b id="rRssi">-</b></div>
+  <div>Encendido hace<b id="rUp">-</b></div>
+  <div>Riegos vistos en esta sesión<b id="rCant">0</b></div>
+  <div>Alarmas vistas<b id="rAlarm">0</b></div>
+</section>
+
+<!-- ================= EVENTOS ================= -->
+<section class="card" id="ev">
+  <div class="reg-cab"><h2 style="margin:0">Eventos recibidos</h2><button class="sec" id="csv" type="button">Descargar CSV</button></div>
+  <p class="nota">Solo se ven los eventos que llegan mientras la página está abierta.</p>
+  <div class="reg"><table><thead><tr><th>#</th><th>Hora</th><th>Origen</th><th>Tipo</th><th>Detalle</th></tr></thead>
+    <tbody id="tabla"><tr><td colspan="5" class="vacio">Todavía no llegó ningún evento.</td></tr></tbody></table></div>
+</section>
+
+<!-- ================= CONEXION AL BROKER ================= -->
+<section class="card" id="con">
+  <button class="btn-con" id="btnCon" type="button" aria-expanded="false" aria-controls="conForm">
+    <span class="led"></span>
+    <span class="txt"><b id="conTit">Broker: sin conectar</b><small id="conSub">-</small></span>
+    <span class="flecha" id="conFlecha">Configurar ▾</span>
+  </button>
+  <div class="form" id="conForm" hidden>
+    <span>Broker (WebSocket)</span><input id="iUrl" type="text" autocomplete="off" autocapitalize="off" placeholder="wss://broker.emqx.io:8084/mqtt">
+    <span>Tema base</span><input id="iBase" type="text" autocomplete="off" autocapitalize="off" placeholder="fcal-riego-sv27/inv1">
+    <span>Usuario</span><input id="iUsr" type="text" autocomplete="off" autocapitalize="off" placeholder="(vacío en el broker público)">
+    <span>Clave</span><input id="iClave" type="password" autocomplete="off" placeholder="(vacío en el broker público)">
+    <div class="fila"><button class="accion" id="bConectar" type="button">Conectar</button>
+      <span class="nota" style="margin:0">El broker, el tema y el usuario se recuerdan en este navegador; la clave no.</span></div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DEF = { url: 'wss://broker.emqx.io:8084/mqtt', base: 'fcal-riego-sv27/inv1', usr: '' };
+const MODOS = { MANUAL: [0, 'Manual'], TEMPORIZADO: [1, 'Temporizado'], UMBRALES: [2, 'Umbrales'] };
+const VIEJO_S = 90;
+
+let cliente = null, base = '', E = null, tE = 0, conexion = null, eventos = [], vistos = new Set(), ultimoId = null;
+
+/* ---------- utilidades ---------- */
+const dos = n => String(n).padStart(2, '0');
+function reloj(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600); return (h ? h + ':' : '') + dos(Math.floor(s / 60) % 60) + ':' + dos(s % 60); }
+function largo(s) { s = Math.max(0, Math.round(s)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d} d ${h} h` : h ? `${h} h${m ? ' ' + m + ' min' : ''}` : m ? `${m} min${s % 60 ? ' ' + (s % 60) + ' s' : ''}` : `${s} s`; }
+function horaEv(e) { return e.ts > 0 ? new Date(e.ts).toLocaleTimeString() : '+' + reloj(e.uptime_ms / 1000); }
+function calidad(r) { return r >= -55 ? 'excelente' : r >= -67 ? 'buena' : r >= -75 ? 'regular' : 'débil'; }
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+const guardar = (k, v) => { try { localStorage.setItem('riego_' + k, v); } catch (e) {} };
+const leer = (k, d) => { try { return localStorage.getItem('riego_' + k) ?? d; } catch (e) { return d; } };
+
+/* =====================================================================
+   PLANTA: dos esquemas con los mismos elementos (ids y data-f/data-s).
+   "ancho" para PC y tablet, "angosto" (vertical) para celular.
+   ===================================================================== */
+const VALV_H = (x, y) => `<polygon points="${x},${y - 10} ${x},${y + 10} ${x + 14},${y}"/><polygon points="${x + 28},${y - 10} ${x + 28},${y + 10} ${x + 14},${y}"/>`;
+const VALV_V = (x, y) => `<polygon points="${x - 10},${y} ${x + 10},${y} ${x},${y + 14}"/><polygon points="${x - 10},${y + 28} ${x + 10},${y + 28} ${x},${y + 14}"/>`;
+const CANO = (d, f, w = 10) => `<path class="tubo" stroke-width="${w}" d="${d}"/><path class="agua" data-f="${f}" stroke-width="${w / 2}" d="${d}"/>`;
+const BOMBA = (x, y, r) => `<g id="bombaG"><circle class="cuerpo" cx="${x}" cy="${y}" r="${r}"/>
+  <g id="rotor"><path d="M${x} ${y} L${x} ${y - r * .72} M${x} ${y} L${x + r * .62} ${y + r * .38} M${x} ${y} L${x - r * .62} ${y + r * .38}" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="${x}" cy="${y}" r="${r * .8}" fill="none" stroke="none"/></g><circle cx="${x}" cy="${y}" r="4" fill="#334155"/></g>`;
+const TANQUE = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e2e8f0" stroke="#334155" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r - 6}" fill="#bfdbfe"/>
+  <text x="${x}" y="${y - 2}" text-anchor="middle" class="tit">Tanque</text><text x="${x}" y="${y + 13}" text-anchor="middle" class="ch">~1100 L</text>`;
+const FILTRO = (x, y) => `<rect x="${x}" y="${y - 6}" width="16" height="12" rx="2" fill="#fff" stroke="#334155" stroke-width="1.5"/><path d="M${x + 9} ${y + 6} L${x + 16} ${y + 16}" stroke="#334155" stroke-width="3" stroke-linecap="round"/>`;
+
+const ESQUEMAS = {
+  ancho: { vb: '0 0 760 560', senal: true,
+    cult: { x: 345, w: 395, p0: 430, p1: 735, dp: 24, yc: [458, 339, 221, 102], fin: 736, xc: 332, txt: 352 },
+    svg: `
+    <rect x="10" y="10" width="740" height="540" rx="12" fill="#f8faf6" stroke="#94a3b8" stroke-dasharray="6 4"/>
+    <rect x="11" y="11" width="320" height="538" rx="11" fill="#f1f5f9"/>
+    <text class="tit" x="28" y="36">Cabecera (3 m)</text>
+    <text class="tit" x="352" y="36">Cultivo · 4 camellones × 37 m</text>
+    <text class="ch" x="352" y="52" id="tCult"> </text>
+    <g id="cultivo"></g>
+    <rect x="150" y="58" width="170" height="52" rx="8" fill="#fff" stroke="#94a3b8"/>
+    <text x="235" y="80" text-anchor="middle" class="tit">Derivación</text>
+    <text x="235" y="97" text-anchor="middle" class="ch">al invernáculo de expansión</text>
+    <rect x="30" y="226" width="124" height="74" rx="8" fill="#fff" stroke="#334155" stroke-width="1.5"/>
+    <text x="92" y="250" text-anchor="middle" class="tit">Tablero</text>
+    <text x="92" y="266" text-anchor="middle" class="ch">ESP32 · relés</text>
+    <text x="92" y="281" text-anchor="middle" class="ch">contactor</text>
+    <path class="senal" data-s="v2" d="M154 284 H190 V330 H208"/>
+    <path class="senal" data-s="v1" d="M154 240 H314 V375 H299"/>
+    <path class="senal" data-s="bomba" d="M92 300 V378 H222 V437"/>
+    ${CANO('M138 455 H214', 'bomba')}${CANO('M240 429 V400', 'bomba')}${CANO('M240 400 H276', 'v1')}${CANO('M304 400 H332', 'v1')}
+    ${CANO('M332 400 V90', 'v1')}${CANO('M332 400 V470', 'v1')}${CANO('M240 400 V344', 'v2')}${CANO('M240 316 V110', 'v2')}
+    <circle cx="240" cy="400" r="7" fill="#334155"/>
+    <text class="ch" x="340" y="500">Caño madre</text>
+    ${TANQUE(88, 455, 50)}
+    <g class="valv abierta">${VALV_H(152, 455)}</g>
+    <text x="166" y="484" text-anchor="middle" class="ch">Llave 1</text>
+    ${FILTRO(184, 455)}<text x="192" y="440" text-anchor="middle" class="ch">Filtro</text>
+    ${BOMBA(240, 455, 26)}
+    <text x="240" y="500" text-anchor="middle" class="tit">Bomba 1 HP</text>
+    <text x="240" y="516" text-anchor="middle" class="est" id="tBomba">sin datos</text>
+    <g class="valv" id="ev1">${VALV_H(276, 400)}<path d="M290 400 V382" stroke="#334155" stroke-width="1.5"/><rect class="act" x="281" y="368" width="18" height="14" rx="2"/></g>
+    <text x="290" y="428" text-anchor="middle" class="tit">EV-1</text>
+    <text x="290" y="443" text-anchor="middle" class="est" id="tEv1">sin datos</text>
+    <g class="valv" id="ev2">${VALV_V(240, 316)}<path d="M240 330 H222" stroke="#334155" stroke-width="1.5"/><rect class="act" x="208" y="323" width="14" height="14" rx="2"/></g>
+    <text x="258" y="327" class="tit">EV-2</text>
+    <text x="258" y="342" class="est" id="tEv2">sin datos</text>` },
+
+  angosto: { vb: '0 0 400 560', senal: false,
+    cult: { x: 40, w: 348, p0: 132, p1: 380, dp: 22, yc: [500, 430, 360, 290], fin: 384, xc: 24, txt: 48 },
+    svg: `
+    <rect x="4" y="4" width="392" height="552" rx="12" fill="#f8faf6" stroke="#94a3b8" stroke-dasharray="6 4"/>
+    <rect x="5" y="5" width="390" height="214" rx="11" fill="#f1f5f9"/>
+    <text class="tit" x="16" y="26">Cabecera</text>
+    <rect x="304" y="14" width="84" height="42" rx="8" fill="#fff" stroke="#334155" stroke-width="1.5"/>
+    <text x="346" y="32" text-anchor="middle" class="tit">Tablero</text>
+    <text x="346" y="47" text-anchor="middle" class="ch">ESP32</text>
+    <rect x="172" y="14" width="116" height="42" rx="8" fill="#fff" stroke="#94a3b8"/>
+    <text x="230" y="32" text-anchor="middle" class="tit">Derivación</text>
+    <text x="230" y="47" text-anchor="middle" class="ch">a expansión</text>
+    ${CANO('M94 112 H174', 'bomba', 9)}${CANO('M218 112 H240', 'bomba', 9)}
+    ${CANO('M240 106 V92', 'v2', 9)}${CANO('M240 64 V56', 'v2', 9)}
+    ${CANO('M240 118 V150', 'v1', 9)}${CANO('M240 178 V205', 'v1', 9)}
+    ${CANO('M240 205 H24', 'v1', 9)}${CANO('M24 205 V512', 'v1', 9)}
+    <circle cx="240" cy="112" r="6" fill="#334155"/>
+    ${TANQUE(58, 112, 36)}
+    <g class="valv abierta">${VALV_H(100, 112)}</g>
+    <text x="114" y="138" text-anchor="middle" class="ch">Llave</text>
+    ${FILTRO(140, 112)}<text x="148" y="98" text-anchor="middle" class="ch">Filtro</text>
+    ${BOMBA(196, 112, 22)}
+    <text x="224" y="152" text-anchor="end" class="tit">Bomba 1 HP</text>
+    <text x="224" y="167" text-anchor="end" class="est" id="tBomba">sin datos</text>
+    <g class="valv" id="ev2">${VALV_V(240, 64)}<path d="M230 78 H226" stroke="#334155" stroke-width="1.5"/><rect class="act" x="214" y="72" width="12" height="12" rx="2"/></g>
+    <text x="256" y="76" class="tit">EV-2</text>
+    <text x="256" y="91" class="est" id="tEv2">sin datos</text>
+    <g class="valv" id="ev1">${VALV_V(240, 150)}<path d="M250 164 H256" stroke="#334155" stroke-width="1.5"/><rect class="act" x="256" y="158" width="12" height="12" rx="2"/></g>
+    <text x="276" y="162" class="tit">EV-1</text>
+    <text x="276" y="177" class="est" id="tEv1">sin datos</text>
+    <text x="250" y="212" class="ch">Caño madre</text>
+    <text class="tit" x="40" y="242">Cultivo · 4 camellones × 37 m</text>
+    <text class="ch" x="40" y="258" id="tCult"> </text>
+    <g id="cultivo"></g>` },
+};
+
+let esquemaActual = null;
+function construirPlanta() {
+  const ancho = $('scadaBox').clientWidth, tipo = ancho < 560 ? 'angosto' : 'ancho';
+  if (tipo === esquemaActual) return;
+  esquemaActual = tipo;
+  const q = ESQUEMAS[tipo], c = q.cult;
+  $('scadaBox').innerHTML = `<svg viewBox="${q.vb}" role="img" aria-label="Esquema de la planta de riego">${q.svg}</svg>`;
+  const NS = 'http://www.w3.org/2000/svg', g = $('cultivo');
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); g.appendChild(e); return e; };
+  c.yc.forEach((yc, i) => {
+    el('rect', { x: c.x, y: yc - 22, width: c.w, height: 44, rx: 6, fill: '#57534e' });
+    for (let x = c.p0; x <= c.p1; x += c.dp) el('circle', { class: 'planta', cx: x, cy: yc, r: 7 });
+    const t = el('text', { x: c.txt, y: yc + 4 }); t.textContent = 'Camellón ' + (i + 1);
+    t.style.fill = '#fff'; t.style.fontWeight = '600';
+    [-12, 12].forEach(o => {
+      el('path', { class: 'tubo', 'stroke-width': 3.5, d: `M${c.xc} ${yc + o} H${c.fin}` });
+      el('path', { class: 'agua gota', 'data-f': 'v1', 'stroke-width': 3, d: `M${c.xc} ${yc + o} H${c.fin}` });
+    });
+  });
+  $('leySenal').hidden = !q.senal;
+  if (E) scada(E);
+}
+new ResizeObserver(construirPlanta).observe($('scadaBox'));
+
+function scada(d) {
+  if (!$('ev1')) return;
+  const f = { bomba: d.bomba, v1: d.bomba && d.v1, v2: d.bomba && d.v2 };
+  document.querySelectorAll('#scadaBox [data-f]').forEach(p => p.classList.toggle('fluye', !!f[p.dataset.f]));
+  document.querySelectorAll('#scadaBox [data-s]').forEach(p => p.classList.toggle('activa', !!d[p.dataset.s]));
+  $('ev1').classList.toggle('abierta', !!d.v1); $('ev2').classList.toggle('abierta', !!d.v2);
+  const sinSalida = d.bomba && !d.v1 && !d.v2;
+  $('bombaG').classList.toggle('on', !!d.bomba && !sinSalida); $('bombaG').classList.toggle('alerta', !!sinSalida);
+  const est = (id, txt, cls) => { $(id).textContent = txt; $(id).setAttribute('class', 'est ' + (cls || '')); };
+  est('tEv1', d.v1 ? 'abierta' : 'cerrada', d.v1 ? 'on' : '');
+  est('tEv2', d.v2 ? 'abierta' : 'cerrada', d.v2 ? 'on' : '');
+  est('tBomba', sinSalida ? 'sin salida de agua' : (d.bomba ? 'en marcha' : 'detenida'), sinSalida ? 'err' : (d.bomba ? 'on' : ''));
+  $('cultivo').classList.toggle('regando', !!f.v1);
+  $('tCult').textContent = f.v1 ? 'Regando los 4 camellones' : (d.v1 ? 'Válvula abierta, esperando la bomba' : ' ');
+}
+
+/* ---------- modo activo ---------- */
+function barra(id, v, mn, mx, conBanda) {
+  const b = $(id), lim = x => Math.max(0, Math.min(100, x));
+  b.querySelector('.lleno').style.width = lim(v) + '%';
+  const k = b.querySelector('.banda'); k.style.display = conBanda ? '' : 'none';
+  k.style.left = lim(mn) + '%'; k.style.width = Math.max(0, lim(mx) - lim(mn)) + '%';
+}
+function hero(pasados) {
+  const h = $('hero');
+  if (!E) return;
+  const [n, nom] = MODOS[E.modo] || [null, E.modo];
+  h.className = 'card' + (n !== null ? ' m' + n : '');
+  $('hModo').innerHTML = `Modo ${n !== null ? n + 1 : '?'}<small>${esc(nom)}</small>`;
+  $('oV1').classList.toggle('on', !!E.v1); $('oV2').classList.toggle('on', !!E.v2); $('oB').classList.toggle('on', !!E.bomba);
+  const t = E.temp || {}, u = E.umb || {};
+  const temp = E.modo === 'TEMPORIZADO', umb = E.modo === 'UMBRALES';
+  const viejo = temp ? t.total_s === undefined : umb ? u.xmin === undefined : false;
+  $('pTemp').hidden = !temp; $('pUmb').hidden = !umb; $('pViejo').hidden = !viejo;
+  let estado = '-', det = '', cls = '', cuenta = null;
+
+  if (E.modo === 'MANUAL') {
+    estado = E.manual_on ? 'Regando' : 'Apagado'; cls = E.manual_on ? 'regando' : '';
+    det = E.manual_on ? 'Encendido manualmente en el tablero' : 'Esperando una orden en el tablero';
+  }
+  if (temp) {
+    const riego = t.fase === 'RIEGO', total = t.total_s || 0;
+    const rest = Math.max(0, t.restante_s - pasados), pas = Math.max(0, total - rest);
+    estado = riego ? 'Regando' : 'Esperando'; cls = riego ? 'regando' : '';
+    det = `Instancia ${t.inst} de ${t.de}`;
+    cuenta = [riego ? 'termina en' : 'próximo riego en', reloj(rest)];
+    const bar = $('tBar'); bar.className = riego ? 'riego' : 'espera';
+    bar.style.width = (viejo ? 0 : total ? Math.min(100, 100 * pas / total) : 100) + '%';
+    $('tPas').textContent = viejo ? '' : `${riego ? 'Regando' : 'Esperando'} hace ${reloj(pas)}`;
+    $('tTot').textContent = viejo ? '' : `de ${reloj(total)}`;
+    let hi = '<span>Instancias</span>';
+    for (let i = 1; i <= t.de; i++)
+      hi += `<i class="${i < t.inst ? 'hecha' : i === t.inst ? 'actual' + (riego ? ' riego' : '') : ''}" title="Instancia ${i}">${i}</i>`;
+    $('tInst').innerHTML = hi;
+  }
+  if (umb) {
+    const y = u.logica ? 'o' : 'y';
+    estado = { VIGILANDO: 'Vigilando', REGANDO: 'Regando', BLOQUEADO: 'Bloqueado' }[u.estado] || u.estado;
+    cls = u.estado === 'REGANDO' ? 'regando' : u.estado === 'BLOQUEADO' ? 'bloq' : '';
+    det = { VIGILANDO: `Riega cuando X ${y} Y ${u.logica ? 'está' : 'están'} bajo el mínimo`,
+            REGANDO: 'Hasta que X e Y superen su máximo',
+            BLOQUEADO: 'Se superó el tiempo máximo de riego: rearmar en el tablero' }[u.estado] || '';
+    $('vX').textContent = u.x.toFixed(1); $('vY').textContent = u.y.toFixed(1);
+    $('rX').textContent = viejo ? '' : `(mín ${u.xmin} · máx ${u.xmax})`;
+    $('rY').textContent = viejo ? '' : `(mín ${u.ymin} · máx ${u.ymax})`;
+    barra('bX', u.x, u.xmin, u.xmax, !viejo); barra('bY', u.y, u.ymin, u.ymax, !viejo);
+    $('uRef').hidden = viejo;
+    const regando = u.estado === 'REGANDO' && !viejo;
+    $('uRiego').hidden = !regando;
+    if (regando) {
+      const r = u.regando_s + pasados, f = u.max_s ? Math.min(100, 100 * r / u.max_s) : 0;
+      $('uTiempo').textContent = `${reloj(r)} de ${reloj(u.max_s)} máximo`;
+      $('uBar').style.width = f + '%'; $('uBar').classList.toggle('alto', f >= 80);
+      cuenta = ['regando hace', reloj(r)];
+    }
+    $('uLogica').textContent = viejo ? '' : `Límite de seguridad: ${largo(u.max_s)} por riego.`;
+  }
+  $('hEstado').textContent = estado; $('hEstado').className = cls; $('hDet').textContent = det;
+  $('hCuenta').hidden = !cuenta;
+  if (cuenta) { $('hCuentaTxt').textContent = cuenta[0]; $('hCuentaVal').textContent = cuenta[1]; }
+}
+
+/* ---------- estado general ---------- */
+function mostrarEstado() {
+  if (!E) return;
+  const pasados = (Date.now() - tE) / 1000;
+  hero(pasados);
+  $('rRssi').textContent = E.rssi ? `${E.rssi} dBm (${calidad(E.rssi)})` : '-';
+  $('rUp').textContent = largo(E.uptime_ms / 1000 + pasados);
+  scada(E);
+}
+function salud() {
+  const ahora = Date.now();
+  $('hoyHora').textContent = new Date(ahora).toLocaleTimeString();
+  const edad = E ? (ahora - tE) / 1000 : null;
+  $('hEdad').textContent = edad === null ? 'sin datos' : 'dato de hace ' + largo(edad);
+  let txt, cls, alerta = '';
+  if (!E && conexion === null) { txt = 'sin datos'; cls = ''; }
+  else if (edad !== null && edad > VIEJO_S) {
+    txt = conexion === 'offline' ? 'fuera de línea' : 'sin datos recientes'; cls = 'mal';
+    alerta = `No llegan datos del tablero hace ${largo(edad)}. Lo que se ve es el último estado conocido, no el actual.`;
+  } else if (conexion === 'offline' && edad !== null && edad > 35) {
+    txt = 'fuera de línea'; cls = 'mal'; alerta = 'El broker informó que el tablero se desconectó.';
+  } else if (!E) { txt = 'sin datos'; cls = 'espera'; }
+  else { txt = 'en línea'; cls = 'ok'; }
+  $('hTablero').textContent = 'tablero: ' + txt; $('pTablero').className = 'pill ' + cls;
+  $('sAlerta').hidden = !alerta; $('sAlerta').textContent = alerta;
+  $('hero').classList.toggle('viejo', !!alerta);
+  mostrarEstado();
+}
+
+/* ---------- eventos ---------- */
+function resumen() {
+  $('rCant').textContent = eventos.filter(e => e.tipo === 'RIEGO_ON').length;
+  const a = eventos.filter(e => e.tipo === 'ALARMA').length;
+  $('rAlarm').textContent = a; $('rAlarm').style.color = a ? 'var(--rojo)' : '';
+}
+function agregarEvento(e) {
+  const clave = e.ts + '|' + e.uptime_ms + '|' + e.id;
+  if (vistos.has(clave)) return;
+  vistos.add(clave);
+  const t = $('tabla');
+  if (!eventos.length) t.innerHTML = '';
+  if (ultimoId !== null && e.id < ultimoId) {
+    const s = document.createElement('tr'); s.className = 'sep';
+    s.innerHTML = '<td colspan="5">El tablero se reinició (los números de evento vuelven a empezar)</td>';
+    t.prepend(s);
+  }
+  ultimoId = e.id; eventos.push(e);
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${e.id}</td><td>${horaEv(e)}</td><td>${esc(e.origen)}</td><td class="t-${esc(e.tipo)}">${esc(e.tipo)}</td><td>${esc(e.det)}</td>`;
+  t.prepend(tr);
+  resumen();
+}
+$('csv').onclick = () => {
+  let s = 'id,hora,ts,uptime_ms,origen,tipo,detalle\n';
+  for (const e of eventos) s += `${e.id},${e.hora || ''},${e.ts},${e.uptime_ms},${e.origen},${e.tipo},"${String(e.det).replace(/"/g, '""')}"\n`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = 'auditoria_riego.csv'; a.click();
+};
+
+/* ---------- conexion (boton de estado al final de la pagina) ---------- */
+function broker(titulo, cls) {
+  $('btnCon').className = 'btn-con ' + cls; $('conTit').textContent = titulo;
+  $('pBroker').className = 'pill ' + cls; $('hBroker').textContent = 'broker';
+}
+$('btnCon').onclick = () => {
+  const abrir = $('conForm').hidden;
+  $('conForm').hidden = !abrir; $('btnCon').setAttribute('aria-expanded', abrir);
+  $('conFlecha').textContent = abrir ? 'Cerrar ▴' : 'Configurar ▾';
+};
+$('pBroker').onclick = () => $('con').scrollIntoView({ behavior: 'smooth' });
+$('pBroker').style.cursor = 'pointer';
+
+function conectar() {
+  const url = $('iUrl').value.trim() || DEF.url;
+  base = ($('iBase').value.trim() || DEF.base).replace(/\/+$/, '');
+  const usr = $('iUsr').value.trim(), clave = $('iClave').value;
+  guardar('url', url); guardar('base', base); guardar('usr', usr);
+  $('conSub').textContent = `${url.replace(/^wss?:\/\//, '')} · ${base}/#`;
+  if (typeof mqtt === 'undefined') { broker('Broker: no se cargó la librería MQTT (revisá Internet)', 'mal'); return; }
+  if (cliente) { cliente.end(true); cliente = null; }
+  E = null; conexion = null;
+  broker('Broker: conectando…', 'espera');
+  cliente = mqtt.connect(url, {
+    clientId: 'auditoria-' + Math.random().toString(16).slice(2, 10),
+    username: usr || undefined, password: clave || undefined,
+    clean: true, reconnectPeriod: 5000, connectTimeout: 10000, keepalive: 30,
+  });
+  cliente.on('connect', () => {
+    broker('Broker: conectado', 'ok');
+    cliente.subscribe(base + '/#', { qos: 1 }, err => { if (err) broker('Broker: error al suscribirse (' + err.message + ')', 'mal'); });
+  });
+  cliente.on('reconnect', () => broker('Broker: reconectando…', 'espera'));
+  cliente.on('offline', () => broker('Broker: sin conexión', 'mal'));
+  cliente.on('error', err => broker('Broker: error (' + err.message + ')', 'mal'));
+  cliente.on('message', (tema, msg) => {
+    const txt = msg.toString();
+    try {
+      if (tema === base + '/estado') { E = JSON.parse(txt); tE = Date.now(); salud(); }
+      else if (tema === base + '/evento') agregarEvento(JSON.parse(txt));
+      else if (tema === base + '/conexion') { conexion = txt.trim(); salud(); }
+    } catch (e) { console.warn('Mensaje no válido en', tema, txt); }
+  });
+}
+$('bConectar').onclick = () => { $('conForm').hidden = true; $('btnCon').setAttribute('aria-expanded', false); $('conFlecha').textContent = 'Configurar ▾'; conectar(); };
+
+/* ---------- arranque ---------- */
+const q = new URLSearchParams(location.search);
+$('iUrl').value = q.get('broker') || leer('url', DEF.url);
+$('iBase').value = q.get('base') || leer('base', DEF.base);
+$('iUsr').value = q.get('usr') || leer('usr', DEF.usr);
+construirPlanta();
+resumen();
+conectar();
+setInterval(salud, 1000);
+</script>
+</body>
+</html>
