@@ -140,6 +140,41 @@ background:#f3f4f6;color:#374151;border-left:6px solid #9ca3af}
 .form .fila{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 button.accion{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:#111827;color:#fff}
 
+/* ---------- perdida de conexion con el tablero ---------- */
+.pill.mal i{animation:parpadeo 1s infinite}
+.barra-caida{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;background:#b91c1c;color:#fff;
+font-size:13px;font-weight:600;padding:8px 14px;position:sticky;top:var(--alto-top,56px);z-index:4;cursor:pointer;border:0;width:100%;font-family:inherit}
+.barra-caida u{font-weight:700}
+#hero.caido{border-color:var(--rojo)!important;box-shadow:0 0 0 3px #fecaca}
+.alerta.info{background:#fffbeb;color:#92400e}
+#planta.congelado #scadaBox svg{filter:grayscale(.85);opacity:.7}
+#planta.congelado .agua.fluye,#planta.congelado .senal.activa,#planta.congelado #rotor{animation:none!important}
+#chipPlanta.viejo{background:#fee2e2;color:#991b1b}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:16px;
+backdrop-filter:blur(2px);animation:aparece .2s ease-out}
+@keyframes aparece{from{opacity:0}to{opacity:1}}
+.modal-caja{background:#fff;border-radius:18px;max-width:460px;width:100%;overflow:hidden;box-shadow:0 20px 50px #0005;animation:sube .25s ease-out}
+@keyframes sube{from{transform:translateY(16px)}to{transform:none}}
+.modal-cab{background:linear-gradient(135deg,#991b1b,#dc2626);color:#fff;padding:18px 20px;display:flex;gap:14px;align-items:center}
+.modal-cab svg{flex:none;width:42px;height:42px;padding:8px;border-radius:50%;background:#ffffff26;animation:latido 1.6s ease-in-out infinite}
+@keyframes latido{50%{background:#ffffff40}}
+.modal-cab h3{margin:0;font-size:18px;line-height:1.25}
+.modal-cab p{margin:4px 0 0;font-size:13px;opacity:.92}
+.modal-cuerpo{padding:16px 20px 4px}
+.m-desde{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:13px;color:#7f1d1d}
+.m-desde b{font-size:20px;font-variant-numeric:tabular-nums}
+.modal h4{font-size:13px;margin:16px 0 8px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.m-estado{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;font-size:14px}
+.m-estado span{color:#374151}
+.m-estado b{justify-self:end}
+.onoff{display:inline-block;min-width:52px;text-align:center;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;background:#e5e7eb;color:#4b5563}
+.onoff.on{background:#dcfce7;color:#166534}
+.m-nota{font-size:12px;color:var(--sub);margin:14px 0 0;line-height:1.45}
+.modal-pie{display:flex;gap:10px;justify-content:flex-end;padding:14px 20px 18px;flex-wrap:wrap}
+button.rojo{background:#b91c1c}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;background:#15803d;color:#fff;font-weight:700;font-size:14px;
+padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px #0004;display:flex;gap:8px;align-items:center;animation:sube .25s ease-out}
+
 /* ---------- celular ---------- */
 @media (max-width:600px){
   .top{padding:8px 12px}.top h1{font-size:15px}.top .lema{display:none}
@@ -160,6 +195,9 @@ button.accion{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weig
     <span id="hoyHora">--:--:--</span>
   </div>
 </header>
+<button class="barra-caida" id="barraCaida" type="button" hidden>
+  <span id="barraTxt">Sin conexión con el tablero</span><u>Ver último estado</u>
+</button>
 
 <main>
 <!-- ================= MODO ACTIVO ================= -->
@@ -195,7 +233,7 @@ button.accion{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weig
 
 <!-- ================= PLANTA ================= -->
 <section class="card" id="planta">
-  <h2>Planta <span class="chip">esquema, no a escala</span></h2>
+  <h2>Planta <span class="chip">esquema, no a escala</span> <span class="chip" id="chipPlanta" hidden></span></h2>
   <div id="scadaBox"></div>
   <div class="leyenda">
     <span><i style="background:repeating-linear-gradient(90deg,#3b82f6 0 8px,#bfdbfe 8px 14px)"></i>Agua circulando</span>
@@ -239,14 +277,45 @@ button.accion{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weig
 </section>
 </main>
 
+<!-- ================= AVISO DE PERDIDA DE CONEXION ================= -->
+<div class="modal" id="modal" role="alertdialog" aria-modal="true" aria-labelledby="mTit" hidden>
+  <div class="modal-caja">
+    <div class="modal-cab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+      <div><h3 id="mTit">Se perdió la conexión con el tablero</h3><p id="mMotivo">-</p></div>
+    </div>
+    <div class="modal-cuerpo">
+      <div class="m-desde"><span>Último dato recibido</span><b id="mDesde">-</b><span id="mHace"></span></div>
+      <h4>Último estado registrado</h4>
+      <div class="m-estado">
+        <span>Modo</span><b id="mModo">-</b>
+        <span>Actividad</span><b id="mAct">-</b>
+        <span>EV-1 · camellones</span><b class="onoff" id="mV1">-</b>
+        <span>EV-2 · derivación</span><b class="onoff" id="mV2">-</b>
+        <span>Bomba</span><b class="onoff" id="mB">-</b>
+      </div>
+      <p class="m-nota">El tablero controla el riego por su cuenta: la falta de conexión no lo detiene. El estado real puede haber cambiado desde el último dato.</p>
+    </div>
+    <div class="modal-pie">
+      <button class="sec" id="mCerrar" type="button">Cerrar</button>
+      <button class="accion rojo" id="mVerificar" type="button">Verificar de nuevo</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden>✓ <span id="toastTxt">Conexión con el tablero recuperada</span></div>
+
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DEF = { url: 'wss://broker.emqx.io:8084/mqtt', base: 'fcal-riego-sv27/inv1', usr: '' };
 const MODOS = { MANUAL: [0, 'Manual'], TEMPORIZADO: [1, 'Temporizado'], UMBRALES: [2, 'Umbrales'] };
-const VIEJO_S = 90;
+const PING_ESPERA_MS = 7000;   /* sin pong en este tiempo: se reintenta una vez y despues se da por caido */
+const SILENCIO_MS = 15000;     /* con el tablero en linea, si pasa esto sin mensajes nuevos se verifica */
 
-let cliente = null, base = '', E = null, tE = 0, conexion = null, eventos = [], vistos = new Set(), ultimoId = null;
+let cliente = null, base = '', E = null, tDato = 0, conexion = null, eventos = [], vistos = new Set(), ultimoId = null, ultimoArr = null;
+/* estado de la verificacion del tablero: 'sin datos' | 'verificando' | 'ok' | 'caido' */
+let vivo = 'sin datos', tVivo = 0, ping = null, brokerOk = false, caida = null, modalCerrado = false;
 
 /* ---------- utilidades ---------- */
 const dos = n => String(n).padStart(2, '0');
@@ -454,10 +523,17 @@ function hero(pasados) {
 }
 
 /* ---------- estado general ---------- */
+const enLinea = () => vivo === 'ok';
+function edadDato() { return tDato ? Math.max(0, (Date.now() - tDato) / 1000) : null; }
 function mostrarEstado() {
   if (!E) return;
-  const pasados = (Date.now() - tE) / 1000;
+  /* solo se "adelanta" el reloj (cuentas regresivas, tiempo encendido) si el tablero esta confirmado */
+  const pasados = enLinea() && tDato ? (Date.now() - tDato) / 1000 : 0;
   hero(pasados);
+  if (!enLinea()) {
+    $('hCuenta').hidden = true;
+    if (tDato) $('hDet').textContent += (($('hDet').textContent ? ' · ' : '') + 'dato de las ' + new Date(tDato).toLocaleTimeString());
+  }
   $('rRssi').textContent = E.rssi ? `${E.rssi} dBm (${calidad(E.rssi)})` : '-';
   $('rUp').textContent = largo(E.uptime_ms / 1000 + pasados);
   scada(E);
@@ -465,22 +541,98 @@ function mostrarEstado() {
 function salud() {
   const ahora = Date.now();
   $('hoyHora').textContent = new Date(ahora).toLocaleTimeString();
-  const edad = E ? (ahora - tE) / 1000 : null;
-  $('hEdad').textContent = edad === null ? 'sin datos' : 'dato de hace ' + largo(edad);
-  let txt, cls, alerta = '';
-  if (!E && conexion === null) { txt = 'sin datos'; cls = ''; }
-  else if (edad !== null && edad > VIEJO_S) {
-    txt = conexion === 'offline' ? 'fuera de línea' : 'sin datos recientes'; cls = 'mal';
-    alerta = `No llegan datos del tablero hace ${largo(edad)}. Lo que se ve es el último estado conocido, no el actual.`;
-  } else if (conexion === 'offline' && edad !== null && edad > 35) {
-    txt = 'fuera de línea'; cls = 'mal'; alerta = 'El broker informó que el tablero se desconectó.';
-  } else if (!E) { txt = 'sin datos'; cls = 'espera'; }
-  else { txt = 'en línea'; cls = 'ok'; }
-  $('hTablero').textContent = 'tablero: ' + txt; $('pTablero').className = 'pill ' + cls;
-  $('sAlerta').hidden = !alerta; $('sAlerta').textContent = alerta;
-  $('hero').classList.toggle('viejo', !!alerta);
+  const edad = edadDato();
+  $('hEdad').textContent = edad === null ? (E ? 'hora del dato desconocida' : 'sin datos') : 'dato de hace ' + largo(edad);
+
+  /* --- verificacion activa --- */
+  if (brokerOk && ping && ahora - ping.t0 > ping.espera) {
+    /* un segundo intento, salvo que el broker ya lo tenga guardado como desconectado */
+    if (ping.intento < 2 && conexion !== 'offline') enviarPing(ping.intento + 1);
+    else {
+      ping = null;
+      caer(!E ? 'No hay datos de este tablero en el broker y no responde a la verificación.'
+              : conexion === 'offline' ? 'El tablero no responde y el broker lo informó desconectado.'
+              : 'El tablero no responde a la verificación.');
+    }
+  }
+  if (brokerOk && vivo === 'ok' && !ping && !document.hidden && ahora - tVivo > SILENCIO_MS) enviarPing(1);
+
+  /* --- indicadores --- */
+  const P = { 'ok': ['en línea', 'ok'], 'verificando': ['verificando…', 'espera'], 'caido': ['sin conexión', 'mal'], 'sin datos': ['sin datos', ''] }[vivo];
+  $('hTablero').textContent = 'tablero: ' + P[0]; $('pTablero').className = 'pill ' + P[1];
+  const caido = vivo === 'caido', dudoso = vivo !== 'ok';
+  let alerta = '', info = false;
+  if (caido) alerta = 'Sin conexión con el tablero' + (tDato ? ' desde las ' + new Date(tDato).toLocaleTimeString() : '') + '. Se muestra el último estado registrado.';
+  else if (vivo === 'verificando' && E) { alerta = 'Verificando el tablero… mientras tanto se muestra el último estado guardado en el broker' + (edad !== null ? ` (de hace ${largo(edad)}).` : '.'); info = true; }
+  $('sAlerta').hidden = !alerta; $('sAlerta').textContent = alerta; $('sAlerta').className = 'alerta' + (info ? ' info' : '');
+  $('hero').classList.toggle('viejo', dudoso && !!E);
+  $('hero').classList.toggle('caido', caido);
+  $('planta').classList.toggle('congelado', dudoso && !!E);
+  $('chipPlanta').hidden = !(dudoso && E);
+  $('chipPlanta').className = 'chip' + (caido ? ' viejo' : '');
+  $('chipPlanta').textContent = 'último estado conocido' + (tDato ? ' · ' + new Date(tDato).toLocaleTimeString() : '');
+  $('barraCaida').hidden = !caido || !$('modal').hidden;
+  $('barraTxt').textContent = 'Sin conexión con el tablero' + (edad !== null ? ` · último dato hace ${largo(edad)}` : '');
+  if (!$('modal').hidden) llenarModal();
   mostrarEstado();
 }
+
+/* ---------- verificacion del tablero (ping / pong) ---------- */
+function enviarPing(intento) {
+  if (!cliente || !brokerOk) return;
+  /* firmware sin ping (estado sin "v"): se espera el estado periodico de 30 s */
+  const espera = E && !(E.v >= 2) ? 35000 : PING_ESPERA_MS;
+  ping = { t0: Date.now(), intento, espera };
+  cliente.publish(base + '/ping', 'p-' + Math.random().toString(36).slice(2, 10), { qos: 0 });
+}
+function marcarVivo() {
+  const venia = vivo;
+  vivo = 'ok'; tVivo = Date.now(); ping = null;
+  if (venia === 'caido') {
+    cerrarModal(); caida = null; modalCerrado = false;
+    toast('Conexión con el tablero recuperada');
+  }
+}
+function caer(motivo, titulo) {
+  if (vivo === 'caido' && caida) { caida.motivo = motivo; if (titulo) caida.titulo = titulo; return; }
+  vivo = 'caido'; ping = null;
+  caida = { motivo, titulo: titulo || 'Se perdió la conexión con el tablero' };
+  if (!modalCerrado) abrirModal();
+}
+
+/* ---------- ventana de aviso ---------- */
+function onoff(id, v) { const b = $(id); b.textContent = v === undefined ? '-' : v ? 'ON' : 'OFF'; b.className = 'onoff' + (v ? ' on' : ''); }
+function llenarModal() {
+  $('mTit').textContent = caida ? caida.titulo : 'Se perdió la conexión con el tablero';
+  $('mMotivo').textContent = caida ? caida.motivo : '';
+  const edad = edadDato();
+  $('mDesde').textContent = tDato ? new Date(tDato).toLocaleTimeString() : (E ? 'hora desconocida' : 'sin registro');
+  $('mHace').textContent = edad !== null ? `(hace ${largo(edad)})` : '';
+  const [n, nom] = E ? (MODOS[E.modo] || [null, E.modo]) : [null, '-'];
+  $('mModo').textContent = E ? (n !== null ? `Modo ${n + 1} · ${nom}` : nom) : '-';
+  $('mAct').textContent = E ? ($('hEstado').textContent || '-') : '-';
+  onoff('mV1', E ? !!E.v1 : undefined); onoff('mV2', E ? !!E.v2 : undefined); onoff('mB', E ? !!E.bomba : undefined);
+}
+function abrirModal() { llenarModal(); $('modal').hidden = false; $('barraCaida').hidden = true; $('mVerificar').focus(); }
+function cerrarModal() { $('modal').hidden = true; }
+$('mCerrar').onclick = () => { cerrarModal(); modalCerrado = true; salud(); };
+$('barraCaida').onclick = () => { modalCerrado = false; abrirModal(); };
+$('modal').addEventListener('click', ev => { if (ev.target === $('modal')) $('mCerrar').onclick(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('modal').hidden) $('mCerrar').onclick(); });
+$('mVerificar').onclick = () => {
+  if (!brokerOk) { $('mMotivo').textContent = 'Esta página no está conectada al broker: revisá la conexión a Internet.'; return; }
+  $('mVerificar').textContent = 'Verificando…'; $('mVerificar').disabled = true;
+  enviarPing(1);
+  setTimeout(() => { $('mVerificar').textContent = 'Verificar de nuevo'; $('mVerificar').disabled = false; }, PING_ESPERA_MS * 2);
+};
+let tToast = null;
+function toast(txt) {
+  $('toastTxt').textContent = txt; $('toast').hidden = false;
+  clearTimeout(tToast); tToast = setTimeout(() => $('toast').hidden = true, 4000);
+}
+/* al volver a la pestana o desbloquear el celular: verificar en el momento */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && brokerOk && !ping) enviarPing(1); });
+new ResizeObserver(() => document.documentElement.style.setProperty('--alto-top', document.querySelector('.top').offsetHeight + 'px')).observe(document.querySelector('.top'));
 
 /* ---------- eventos ---------- */
 function resumen() {
@@ -489,25 +641,26 @@ function resumen() {
   $('rAlarm').textContent = a; $('rAlarm').style.color = a ? 'var(--rojo)' : '';
 }
 function agregarEvento(e) {
-  const clave = e.ts + '|' + e.uptime_ms + '|' + e.id;
+  const clave = (e.arr ?? '') + '|' + e.id + '|' + e.uptime_ms;
   if (vistos.has(clave)) return;
   vistos.add(clave);
   const t = $('tabla');
   if (!eventos.length) t.innerHTML = '';
-  if (ultimoId !== null && e.id < ultimoId) {
+  const reinicio = e.arr !== undefined && ultimoArr !== null ? e.arr !== ultimoArr : (ultimoId !== null && e.id < ultimoId);
+  if (reinicio) {
     const s = document.createElement('tr'); s.className = 'sep';
-    s.innerHTML = '<td colspan="5">El tablero se reinició (los números de evento vuelven a empezar)</td>';
+    s.innerHTML = '<td colspan="5">El tablero se reinició' + (e.arr !== undefined ? ` (arranque n.º ${e.arr})` : ' (los números de evento vuelven a empezar)') + '</td>';
     t.prepend(s);
   }
-  ultimoId = e.id; eventos.push(e);
+  ultimoId = e.id; if (e.arr !== undefined) ultimoArr = e.arr; eventos.push(e);
   const tr = document.createElement('tr');
   tr.innerHTML = `<td>${e.id}</td><td>${horaEv(e)}</td><td>${esc(e.origen)}</td><td class="t-${esc(e.tipo)}">${esc(e.tipo)}</td><td>${esc(e.det)}</td>`;
   t.prepend(tr);
   resumen();
 }
 $('csv').onclick = () => {
-  let s = 'id,hora,ts,uptime_ms,origen,tipo,detalle\n';
-  for (const e of eventos) s += `${e.id},${e.hora || ''},${e.ts},${e.uptime_ms},${e.origen},${e.tipo},"${String(e.det).replace(/"/g, '""')}"\n`;
+  let s = 'arranque,id,hora,ts,uptime_ms,origen,tipo,detalle\n';
+  for (const e of eventos) s += `${e.arr ?? ''},${e.id},${e.hora || ''},${e.ts},${e.uptime_ms},${e.origen},${e.tipo},"${String(e.det).replace(/"/g, '""')}"\n`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = 'auditoria_riego.csv'; a.click();
 };
@@ -533,7 +686,7 @@ function conectar() {
   $('conSub').textContent = `${url.replace(/^wss?:\/\//, '')} · ${base}/#`;
   if (typeof mqtt === 'undefined') { broker('Broker: no se cargó la librería MQTT (revisá Internet)', 'mal'); return; }
   if (cliente) { cliente.end(true); cliente = null; }
-  E = null; conexion = null;
+  E = null; tDato = 0; conexion = null; vivo = 'sin datos'; ping = null; brokerOk = false;
   broker('Broker: conectando…', 'espera');
   cliente = mqtt.connect(url, {
     clientId: 'auditoria-' + Math.random().toString(16).slice(2, 10),
@@ -542,17 +695,44 @@ function conectar() {
   });
   cliente.on('connect', () => {
     broker('Broker: conectado', 'ok');
-    cliente.subscribe(base + '/#', { qos: 1 }, err => { if (err) broker('Broker: error al suscribirse (' + err.message + ')', 'mal'); });
+    cliente.subscribe(base + '/#', { qos: 1 }, err => {
+      if (err) { broker('Broker: error al suscribirse (' + err.message + ')', 'mal'); return; }
+      brokerOk = true;
+      if (vivo !== 'caido') vivo = 'verificando';
+      /* un instante para recibir los retenidos (estado y version del firmware) antes del ping */
+      setTimeout(() => enviarPing(1), 400);
+    });
   });
-  cliente.on('reconnect', () => broker('Broker: reconectando…', 'espera'));
-  cliente.on('offline', () => broker('Broker: sin conexión', 'mal'));
+  const sinBroker = titulo => {
+    broker(titulo, titulo.includes('reconectando') ? 'espera' : 'mal');
+    if (brokerOk) {
+      brokerOk = false;
+      caer('Esta página perdió la conexión con el broker: no se puede saber el estado actual del tablero.', 'Sin conexión con el servidor MQTT');
+    }
+  };
+  cliente.on('reconnect', () => sinBroker('Broker: reconectando…'));
+  cliente.on('offline', () => sinBroker('Broker: sin conexión'));
+  cliente.on('close', () => { if (brokerOk) sinBroker('Broker: sin conexión'); });
   cliente.on('error', err => broker('Broker: error (' + err.message + ')', 'mal'));
-  cliente.on('message', (tema, msg) => {
-    const txt = msg.toString();
+  cliente.on('message', (tema, msg, paquete) => {
+    const txt = msg.toString(), retenido = !!(paquete && paquete.retain);
     try {
-      if (tema === base + '/estado') { E = JSON.parse(txt); tE = Date.now(); salud(); }
-      else if (tema === base + '/evento') agregarEvento(JSON.parse(txt));
-      else if (tema === base + '/conexion') { conexion = txt.trim(); salud(); }
+      if (tema === base + '/estado') {
+        E = JSON.parse(txt);
+        /* edad real: la marca de tiempo de la ESP32 (SNTP), no la hora de recepcion */
+        tDato = E.ts > 0 ? Math.min(E.ts, Date.now()) : (retenido ? 0 : Date.now());
+        if (!retenido) marcarVivo();
+      } else if (tema === base + '/evento') {
+        agregarEvento(JSON.parse(txt));
+        if (!retenido) marcarVivo();
+      } else if (tema === base + '/pong') {
+        if (!retenido) marcarVivo();
+      } else if (tema === base + '/conexion') {
+        conexion = txt.trim();
+        if (!retenido && conexion === 'offline') caer('El broker informó que el tablero se desconectó (dejó de responder hace unos 45 s).');
+        if (!retenido && conexion === 'online') marcarVivo();
+      }
+      salud();
     } catch (e) { console.warn('Mensaje no válido en', tema, txt); }
   });
 }
