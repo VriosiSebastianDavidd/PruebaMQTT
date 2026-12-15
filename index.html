@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111827">
-<link rel="icon" href="data:,">
-<title>Riego · Auditoría remota</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%233b82f6'/%3E%3Ctext x='8' y='11.5' font-size='9' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'%3ER%3C/text%3E%3C/svg%3E">
+<title>Riego · Auditoría remota (nube)</title>
 <style>
 :root{--fondo:#f3f4f6;--card:#fff;--txt:#1f2937;--sub:#6b7280;--borde:#e5e7eb;
 --m0:#2563eb;--m1:#d97706;--m2:#059669;--verde:#16a34a;--rojo:#dc2626;--agua:#3b82f6;--senal:#7c3aed}
@@ -14,7 +14,7 @@
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fondo);color:var(--txt)}
 
 /* ---------- encabezado ---------- */
-.top{background:#111827;color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.top{background:#172554;color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
 .top h1{font-size:17px;margin:0;line-height:1.2}
 .top .lema{font-size:12px;opacity:.7}
 .pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
@@ -183,11 +183,16 @@ padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px #0004;display:flex;g
   #hEstado{font-size:22px}.cuenta b{font-size:24px}
   .form{grid-template-columns:1fr}.form .fila{grid-column:1}
 }
+.marca{display:flex;align-items:center;gap:12px;min-width:0}
+.etiqueta{flex:none;font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 9px;border-radius:7px;background:#93c5fd;color:#172554;line-height:1.15;text-align:center}
 </style>
 </head>
 <body>
 <header class="top">
-  <div><h1>Riego · Invernáculo de frambuesa</h1><div class="lema">Auditoría remota · solo lectura</div></div>
+  <div class="marca">
+    <span class="etiqueta">AUDITORÍA<br>REMOTA</span>
+    <div><h1>Riego · Invernáculo de frambuesa</h1><div class="lema">Vía nube (MQTT) · solo lectura</div></div>
+  </div>
   <div class="pills">
     <span class="pill" id="pTablero"><i></i><span id="hTablero">tablero: sin datos</span></span>
     <span class="pill" id="pBroker"><i></i><span id="hBroker">broker</span></span>
